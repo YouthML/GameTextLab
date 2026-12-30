@@ -1762,22 +1762,43 @@ class Lab:Form{
   if(exe==null)return;
   string dataName=Path.GetFileName(job.file);
   if(MessageBox.Show(this,"将为 "+Path.GetFileName(exe)+" 生成引擎中文化补丁。\n\n- 读取 "+dataName+" 与 core.xp3 中的全部脚本和配置文本\n- 应用当前译文并转为 UTF-16LE + BOM\n- 字体改为 SimHei，EXE 字符集改为 GB2312\n- 输出 additional.xp3 与中文版 EXE\n\n仅适用于能读取 UTF-16LE BOM 脚本并会自动加载 additional.xp3 的 PuppetEngine / KiriKiri2 引擎。不会覆盖原游戏文件。\n\n继续选择输出位置吗？","引擎中文化",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-  string parent;
-  using(var dlg=new FolderBrowserDialog{Description="选择输出位置。程序会新建独立的引擎中文化文件夹，不会修改原游戏。",ShowNewFolderButton=true,SelectedPath=folder}){
-   if(dlg.ShowDialog(this)!=DialogResult.OK)return;parent=dlg.SelectedPath;
-  }
   string stem=Path.GetFileNameWithoutExtension(exe);
   if(stem.EndsWith("_chs",StringComparison.OrdinalIgnoreCase))stem=stem.Substring(0,stem.Length-4);
   string chs=stem+"_chs.exe";
-  string root=Path.Combine(parent,"引擎中文化_"+stem),outDir=root;
-  for(int i=2;Directory.Exists(outDir)||File.Exists(outDir);i++)outDir=root+"_"+i;
-  Directory.CreateDirectory(outDir);
+  string outDir=null;
+  while(outDir==null){
+   string parent;
+   using(var dlg=new FolderBrowserDialog{Description="选择输出位置。程序会新建独立的引擎中文化文件夹，不会修改原游戏。建议选择游戏目录或 D: 盘等可写位置。",ShowNewFolderButton=true,SelectedPath=folder}){
+    if(dlg.ShowDialog(this)!=DialogResult.OK)return;parent=dlg.SelectedPath;
+   }
+   string createError;
+   if(!TryCreateEngineOutput(parent,stem,out outDir,out createError)){
+    string failed=outDir;
+    var answer=MessageBox.Show(this,"无法在所选位置创建输出文件夹。\n\n"+failed+"\n\n"+createError+"\n\n可能原因：\n- Windows 安全中心的“受控文件夹访问”或杀毒软件拦截\n- 当前用户没有桌面、文档等受保护位置的写权限\n- 磁盘只读或空间不足\n\n请改选游戏目录、D: 盘等可写位置，或在安全软件中允许 GameTextLab.exe。\n\n是否重新选择输出位置？","无法创建输出文件夹",MessageBoxButtons.YesNo,MessageBoxIcon.Warning);
+    if(answer!=DialogResult.Yes)return;
+    outDir=null;
+   }
+  }
   Msg("正在重编码脚本、生成 additional.xp3 并修补字体字符集…");
   Work(()=>job.BuildEngineChinese(outDir,exe),()=>{
    Msg("已生成引擎中文化补丁 · "+outDir);
    if(MessageBox.Show(this,"已生成引擎中文化补丁。\n\n输出："+outDir+"\n\n请将 additional.xp3 和 "+chs+" 复制到原游戏目录（若已有 additional.xp3 请先备份），然后运行 "+chs+"。\n\n详细说明见输出文件夹中的「引擎中文化说明.txt」。\n\n打开输出文件夹？","引擎中文化完成",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
-    Process.Start("explorer.exe","\""+outDir+"\"");
+    try{Process.Start("explorer.exe","\""+outDir+"\"");}catch(Exception ex){Msg("已生成，但打开输出文件夹失败 · "+ex.Message);}
   });
+ }
+ internal static bool TryCreateEngineOutput(string parent,string stem,out string outputDir,out string error){
+  outputDir=null;error=null;
+  try{
+   string root=Path.Combine(parent,"引擎中文化_"+stem),candidate=root;
+   for(int i=2;Directory.Exists(candidate)||File.Exists(candidate);i++)candidate=root+"_"+i;
+   outputDir=candidate;
+   Directory.CreateDirectory(candidate);
+   return true;
+  }catch(Exception ex){
+   if(!(ex is UnauthorizedAccessException||ex is IOException||ex is ArgumentException||ex is NotSupportedException||ex is System.Security.SecurityException))throw;
+   error=ex.Message;
+   return false;
+  }
  }
  void Save(){
   if(job.Native){MessageBox.Show("当前译文按「原生中文」载入，保留完整 Unicode 汉字，不能按原来的 CP932 编码保存 XP3。\n\n请点击顶部「引擎中文化」，生成 additional.xp3 和带字体字符集补丁的中文版 EXE。","原生中文",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
