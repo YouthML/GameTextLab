@@ -1,4 +1,4 @@
-# GameTextLab v1（游戏文本工坊）
+# GameTextLab v1
 
 > Windows 本地游戏文本提取、翻译、回写与引擎适配工具  
 > 对外大版本：**v1**  
