@@ -6,23 +6,36 @@ GameTextLab v1 的本地机翻需要以下模型文件：
   文件名：Hy-MT3-1.8B-Q4_K_M.gguf
   大小：1,348,432,160 字节
   SHA-256：BAE6E591103654FF43EF0DE7D1492F6E6DF1F955505F6BB2CC52E86FC399A942
-  下载：https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/main/Hy-MT3-1.8B-Q4_K_M.gguf
   项目页：https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF
   许可：Apache License 2.0（licenses/Apache-2.0.txt）
 
+下载地址
+--------
+GitHub Releases（推荐）：
+
+  发布页：https://github.com/CoderLiangyb/GameTextLab/releases/tag/v1
+  模型：https://github.com/CoderLiangyb/GameTextLab/releases/download/v1/Hy-MT3-1.8B-Q4_K_M.gguf
+  完整便携包（含模型、程序、运行时和 SAS5Tool）：
+        https://github.com/CoderLiangyb/GameTextLab/releases/download/v1/GameTextLab-v1-portable.zip
+
+备用下载（HuggingFace）：
+
+  https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/main/Hy-MT3-1.8B-Q4_K_M.gguf
+
 安装位置
 --------
-把下载后的文件放到 GameTextLab.exe 同一个目录，文件名必须是：
+如果只下载模型，请把文件放到 GameTextLab.exe 同一个目录，文件名必须是：
 
   Hy-MT3-1.8B-Q4_K_M.gguf
 
 主程序优先从自身目录查找模型，找不到时才会查找上级目录。
+也可直接下载完整便携包，解压后即可使用。
 
 为什么要单独下载
 ----------------
-模型文件约 1.35 GB，超过 GitHub 普通 Git 的单文件限制，因此没有提交到普通 Git 仓库。
-仓库中的“自行下载的翻译模型.gguf”是 0 字节占位文件，不能用于翻译；请用下载后的
-Hy-MT3-1.8B-Q4_K_M.gguf 放在主程序同目录。
+模型文件约 1.35 GB，超过 GitHub 普通 Git 的单文件限制，所以没有提交到普通 Git 仓库，
+而是放在 GitHub Releases 附件中。仓库中的“自行下载的翻译模型.gguf”是 0 字节占位文件，
+不能用于翻译；请使用上面的模型文件或完整便携包。
 
 模型下载并放置好后，本地机翻即可离线使用。CPU 运行时和 Vulkan GPU 运行时已经放在
 runtime/、vulkan/ 目录。若没有兼容的 Vulkan 显卡或驱动，可在界面取消“GPU 加速”使用 CPU。
