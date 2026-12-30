@@ -5,7 +5,8 @@
 ------------------------
 GameTextLab.exe、README.md、Source、QA、SAS5Tool、LocaleEmulator、runtime、vulkan、
 licenses 和翻译模型都在同一个文件夹内，不再使用内层 GameTextLab 子文件夹。
-整个文件夹可以复制到另一台 Windows 10/11 64 位电脑使用，请不要只复制 GameTextLab.exe。
+整个文件夹可以复制到另一台 Windows 10/11 64 位电脑使用。已有完整目录时，更新程序只需
+替换 GameTextLab.exe；但不要把它单独复制到缺少 runtime、vulkan 或辅助工具的目录。
 
 一、运行前
 1. 将整个文件夹完整解压或复制到本机硬盘/U 盘，不要在压缩包预览窗口中直接运行。
@@ -28,10 +29,12 @@ licenses 和翻译模型都在同一个文件夹内，不再使用内层 GameTex
 - 翻译不跳过：保留编号并尽量处理全部条目，异常项保留原文并写入 review 清单。
 - 输出文件：.GPU机翻.txt 或 .CPU机翻.txt，不覆盖原 TXT。
 - 首次加载模型可能需要数十秒；翻译过程中请勿删除、移动或重命名本文件夹。
+- ScriptMagic ISF（如《私に今夜☆会いに来て》的 Isf）：目录扫描会列出“ScriptMagic ISF 剧情包”，
+  解密提取台词、旁白和选项后可导出、机翻、导入并另存译文；该格式只读，不修改游戏。
 
 模型、CPU/Vulkan 两套运行时、GPU/CPU 切换、低内存模式、翻译不跳过和 review 清单均已保留，翻译功能未精简。
 
-GitHub Releases v1（完整便携包与模型）：
+GitHub Releases v1（主程序、补丁、校验文件与模型）：
 https://github.com/YouthML/GameTextLab/releases/tag/v1
 
 四、目录说明

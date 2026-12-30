@@ -5,7 +5,7 @@
 > 文档更新：2026-12-30  
 > 下载：[GitHub Releases v1](https://github.com/YouthML/GameTextLab/releases/tag/v1)
 
-GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏中的可译文本、导出带编号 TXT、手动翻译或本地机翻、校验导入，并把译文另存到副本、XP3 或适配后的游戏程序中。程序默认不启动游戏，也不覆盖原始文件。
+GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏中的可译文本、导出带编号 TXT、手动翻译或本地机翻、校验导入，并把译文另存到副本、XP3 或适配后的游戏程序中；对只读的 ScriptMagic ISF 等格式可另存译文 TXT。程序默认不启动游戏，也不覆盖原始文件。
 
 ---
 
@@ -13,8 +13,8 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 
 - **定位**：本地游戏的文本提取、翻译、校验与副本回写工具，重点处理日文 Galgame / 剧情文本资源。
 - **形态**：单文件 C# WinForms 程序，无需安装程序，不依赖 Visual Studio 或 NuGet。
-- **输入**：游戏目录、游戏 EXE、`.xp3`、`.ks`、`.snr`、`.txt` / `.json` / `.tsv`、带编号 TXT、SAS5 逐行项目、`.sec5`（转交 SAS5Tool）。
-- **输出**：带编号译文 TXT、完整副本、XP3 / 差异包、RK1 / ISF 适配副本、引擎 `additional.xp3` 和字体补丁版 EXE。
+- **输入**：游戏目录、游戏 EXE、`.xp3`、`.ks`、`.snr`、ScriptMagic `Isf` 剧本包（无扩展名）、`.txt` / `.json` / `.tsv`、带编号 TXT、SAS5 逐行项目、`.sec5`（转交 SAS5Tool）。
+- **输出**：带编号译文 TXT、完整副本、XP3 / 差异包、RK1 / ISF 适配副本、ScriptMagic ISF 译文 TXT、引擎 `additional.xp3` 和字体补丁版 EXE。
 - **机翻**：可选本地模型 `Hy-MT3-1.8B-Q4_K_M.gguf`，通过 `llama-server` 调用；支持 Vulkan GPU 与 CPU。
 - **安全策略**：编号校验、控制符校验、编码校验、容量检查、版本匹配、回读校验；输出总是使用新文件或新目录。
 - **配套工具**：`SAS5Tool`（SAS5/SEC5 文本工具）和 `LocaleEmulator`（日区启动辅助）。
@@ -39,7 +39,7 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 ```
 
 1. 启动 v1 发布主程序。
-2. 拖入游戏目录、游戏 EXE、`.xp3`、`.ks`、`.snr`，或点击 `目录找文本` / `选 EXE/文件`。
+2. 拖入游戏目录、游戏 EXE、`.xp3`、`.ks`、`.snr`，或 ScriptMagic `Isf` 文件，或点击 `目录找文本` / `选 EXE/文件`。
 3. 默认只显示含日文假名的片段；勾选 `包含纯汉字（易误报）` 后重新扫描可查看纯汉字内容。
 4. 点击 `2 导出 TXT`，得到 `编号<TAB>原文` 形式的 UTF-8 文本。
 5. 翻译 TXT：只改 Tab 后面的译文，不要改编号。也可以点击 `本地机翻` 或直接拖入已有译文 TXT。
@@ -53,6 +53,7 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 | XP3 | `4 存 XP3` | 生成完整 XP3 或差异包（取决于调用路径） |
 | EXE 内嵌 XP3 | `4 存副本` | 生成包含 EXE 与连续 XP3 补丁的副本 |
 | RK1 / ISF | `4 中文回填` | 在已匹配版本前提下生成中文副本 |
+| ScriptMagic ISF（如《私に今夜☆会いに来て》的 `Isf`） | `另存译文` | 解密提取约 1.3 万条台词/选项；只读，不改游戏脚本 |
 | 二进制候选 | `4 等长副本` | 按原字节长度替换，风险最高 |
 | 普通明文 | `4 生成副本` | 按原编码生成文本副本 |
 
@@ -74,7 +75,7 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 ### 3.2 文本提取与译文导入
 
 - 导出格式为 UTF-8 带编号 TXT，每行由编号、Tab、原文组成。
-- 支持 JSON 字符串值、TXT 行、TSV 单元格、KS 标签文本、SNR 对白和普通明文片段。
+- 支持 JSON 字符串值、TXT 行、TSV 单元格、KS 标签文本、SNR 对白、ScriptMagic ISF 台词和普通明文片段。
 - 导入时按编号匹配；支持 Tab、普通空格、全角空格和分隔符丢失，行内编号会提示复核。
 - 重复编号、多个编号、错误原包、空译文、控制符变化会拒绝。
 - 可先扫描原包再导入，也可直接拖入带编号 TXT，由程序按编号指纹寻找同目录 XP3。
@@ -96,7 +97,7 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 └─ vulkan/llama-server.exe        # Vulkan GPU
 ```
 
-- GitHub 仓库的普通 Git 不包含约 1.35 GB 的模型文件；模型和完整便携包已作为 [v1 Release](https://github.com/YouthML/GameTextLab/releases/tag/v1) 附件提供，下载方式见 [模型下载说明.txt](模型下载说明.txt)。模型需与 `GameTextLab.exe` 放在同一目录。
+- GitHub 仓库的普通 Git 不包含约 1.35 GB 的模型文件；模型作为 [v1 Release](https://github.com/YouthML/GameTextLab/releases/tag/v1) 独立附件提供，下载方式见 [模型下载说明.txt](模型下载说明.txt)。发布页只维护 `GameTextLab.exe`、`GameTextLab-v1-patch.zip` 及校验文件，不再重复上传完整便携包；runtime、vulkan、SAS5Tool、LocaleEmulator 等仍在仓库 `main` 中。模型需与 `GameTextLab.exe` 放在同一目录。
 - 仓库中的 `自行下载的翻译模型.gguf` 是 0 字节占位文件，不能用于翻译。
 - 模型或运行组件缺失时，`本地机翻` 会报错；其它提取、导入和回写功能仍可使用。
 
@@ -143,6 +144,13 @@ PuppetEngine SNR 规则：
 - 两种专用回填都要求程序版本和原始脚本内容匹配；不匹配时只处理译文 TXT，不会套用另一版本的程序改动。
 - 输出为独立副本，不复制存档，不覆盖原游戏或原 ISF/RK1 数据。
 - 写入前可由 `防乱码检查` 核对程序版本、目标编码、字段容量、控制符和宋体字形。
+
+#### 3.6.1 ScriptMagic ISF（只读提取）
+
+- 支持《私に今夜☆会いに来て》这类 ScriptMagic 剧本包：文件头为 `20 01`，索引为 12 字节文件名 + 4 字节偏移，脚本版本字为 `0x9795`。
+- 程序逐脚本解密并解析 `0x2B` 文本指令。平假名及部分片假名使用游戏自带的单字节表，汉字、带浊音/小写片假名按 CP932 解析，`0x02`/`0x03` 作为「、」「。」处理。
+- 已实测的样本包含 17 个脚本，共提取 13,305 条台词、旁白和选项，可正常导出 TXT、本地机翻、导入译文和另存译文。
+- 该格式按只读资源处理：不重打包 `Isf`，不修改游戏 EXE，也不自动做中文显示修改。需要游戏内汉化时，应另做引擎/字体适配。
 
 ### 3.7 SAS5 / SEC5
 
@@ -206,6 +214,7 @@ PuppetEngine SNR 规则：
 | TXT/TSV/普通明文 | 行或单元格 | 文本副本 | 未知语法无法自动校验 |
 | RK1 | 脚本、正文、人名、标题 | 匹配版本时可中文回填 | 否则只支持译文 TXT |
 | ISF | Cat Girl Alliance 英文剧情包 | 匹配版本时可中文回填 | 否则只支持译文 TXT |
+| ScriptMagic ISF | 解密剧本、提取台词/旁白/选项 | 另存译文 TXT | 如《私に今夜☆会いに来て》的 `Isf`；只读，不改游戏 |
 | EXE/DLL/未知二进制 | 可打印文本候选 | 等长字节替换 | 可能破坏签名或程序 |
 | SAS5/SEC5 | 定位 `.sec5` | 由 SAS5Tool 处理 | GameTextLab 本身不解析 SEC5 |
 | SAS5 逐行项目 | `ja.lines.txt` / `zh.lines.txt` / `project.json` | 另存无编号逐行稿 | 不覆盖项目文件 |
@@ -338,6 +347,7 @@ set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 | `EngineChineseQa.cs` | 原生中文导入、引擎 EXE 模式识别、字体补丁、`additional.xp3` 结构/编码/内容 |
 | `AdaptOptionQa.cs` | 防乱码开关、严格编码校验、原生中文与防乱码互斥、界面控件和布局 |
 | `SnrXp3Qa.cs` | 链式 XP3 索引、SNR 提取、导出/导入/完整回写 |
+| `GdtIsfQa.cs` | ScriptMagic ISF 识别、逐脚本解密、单字节假名/CP932 混排、截图整句对照、导出/导入、目录扫描与只读保护 |
 | `Sas5DropQa.cs` | 拖入 EXE/目录时 SEC5 选择、SAS5 参数与启动 |
 | `Sas5LayoutQa.cs` | SAS5Tool 启动冒烟检查 |
 
@@ -347,6 +357,7 @@ set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 EngineChineseQa: PASS
 AdaptOptionQa:    PASS
 SnrXp3Qa:         PASS
+GdtIsfQa:         PASS
 ```
 
 `EngineChineseQa` 的主要验证结果：
@@ -380,6 +391,7 @@ YAG.exe：仅 7 个字节变化
 9. **SAS5Tool 需要完整文件夹**，不能只复制单个启动器；它依赖自带的 64 位 Python/Tkinter runtime。
 10. **游戏白屏/渲染问题不在本工具范围内**。与 d3d9/dgVoodoo、Locale Emulator 或显卡兼容相关的问题需要单独排查。
 11. **仅处理你有权修改的本地文件**；第三方模型、第三方工具和游戏资源遵循各自许可。
+12. **ScriptMagic ISF 为只读提取**。当前可按原游戏字符表提取日文台词/选项并另存译文，不支持把译文写回 `Isf` 或直接生成中文游戏。
 
 ---
 
@@ -427,6 +439,7 @@ YAG.exe：仅 7 个字节变化
 | SAS5 / SEC5 | 由 SAS5Tool 处理的另一类游戏资源容器 |
 | RK1 | 旧式压缩脚本资源格式，支持中文副本回填 |
 | ISF | Cat Girl Alliance 等游戏的剧情脚本包格式 |
+| ScriptMagic ISF | 本文支持的 `20 01` + `.ISF` 索引剧本包（版本字 `0x9795`），如《私に今夜☆会いに来て》的 `Isf` |
 
 ---
 

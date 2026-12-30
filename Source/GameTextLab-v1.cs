@@ -34,7 +34,7 @@ partial class Project {
  public string file,key,hash;
  public bool rk;
  public int lines,names,titles;
- public bool TxtOnly{get{return isf||rk;}}
+ public bool TxtOnly{get{return isf||rk||gdt;}}
  static bool RKIndex(byte[] tail,long length,out int n,out int offset){
   n=offset=0;int t=tail.Length-12;
   if(t<0||BitConverter.ToUInt32(tail,t)!=0x314b52)return false;
@@ -104,7 +104,7 @@ partial class Project {
   Check(lines>0,"发现 RK1 容器，未验证到此结构的日文正文。");
  }
 
- public bool xp,binary,isf,canFill;
+ public bool xp,binary,isf,gdt,canFill;
  public string Profile,Advice;
  public static bool IsXP(string path){
   try{using(var f=new BinaryReader(File.OpenRead(path)))return f.ReadBytes(11).SequenceEqual(sig);}
@@ -116,6 +116,11 @@ partial class Project {
    try{canFill=hash==RKOriginal&&File.Exists(game)&&new FileInfo(game).Length==372736&&Hash(File.ReadAllBytes(game))=="8B2FEB76211E92C5D8C319BCDDCDE1A7F8147AE88290973E14E7997042C7FDE8";}
    catch(IOException){}catch(UnauthorizedAccessException){}Profile=canFill?"RK1 · 中文回填":"RK1 日文脚本 · 提取与翻译";
    Advice=docs.Count+" 个脚本 · 正文 "+lines+" 条 · 人名 "+names+" 条 · 标题 "+titles+" 条。"+(canFill?"可回填至独立副本，游戏显示需实测。":"此版本仅支持译文 TXT。");
+   return;
+  }
+  if(gdt){
+   Profile="ScriptMagic ISF · 解密提取 · "+docs.Count+" 个脚本 · "+docs.Sum(d=>d.rows.Count)+" 条";
+   Advice="自动解密 ScriptMagic 剧本包并提取日文台词/选项。支持导出、本地机翻和导入译文 TXT；此格式只读，不回写游戏脚本。";
    return;
   }
   if(isf){
@@ -265,6 +270,134 @@ partial class Project {
    }
   }
   docs.Add(d);
+ }
+ public static bool IsGdtPack(string path){
+  if(!File.Exists(path))return false;
+  try{
+   using(var f=File.OpenRead(path)){
+    if(f.Length<64||f.Length>256L*1024*1024)return false;
+    using(var r=new BinaryReader(f)){
+     if(r.ReadByte()!=0x20||r.ReadByte()!=0x01)return false;
+     var offsets=new List<long>();
+     for(int i=0;i<512;i++){
+      if(f.Position+16>f.Length)break;
+      byte[] nb=r.ReadBytes(12);int z=Array.IndexOf(nb,(byte)0);
+      if(z<0)z=12;if(z<=0)break;
+      string nm=Encoding.ASCII.GetString(nb,0,z);
+      if(!Regex.IsMatch(nm,@"^[A-Za-z0-9_\-]{1,11}\.ISF$",RegexOptions.IgnoreCase))break;
+      uint off=r.ReadUInt32();
+      if(off<2+16L*(i+1)||off>=f.Length)break;
+      offsets.Add(off);
+     }
+     if(offsets.Count<1)return false;
+     long first=offsets[0],end=f.Length;
+     foreach(long off in offsets)if(off>first&&off<end)end=off;
+     if(end-first<12)return false;
+     f.Position=first;
+     byte[] hdr=r.ReadBytes(8);
+     if(hdr.Length!=8||BitConverter.ToUInt16(hdr,4)!=0x9795)return false;
+     int head=BitConverter.ToInt32(hdr,0);
+     return head>=8&&head<=end-first;
+    }
+   }
+  }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+ }
+ static List<KeyValuePair<string,int>> GdtEntries(byte[] b){
+  var list=new List<KeyValuePair<string,int>>();
+  if(b.Length<64||b[0]!=0x20||b[1]!=0x01)return list;
+  for(int i=0;i<512;i++){
+   int p=2+i*16;if(p+16>b.Length)break;
+   int z=Array.IndexOf(b,(byte)0,p,12);if(z<0)z=p+12;if(z<=p)break;
+   string nm=Encoding.ASCII.GetString(b,p,z-p);
+   if(!Regex.IsMatch(nm,@"^[A-Za-z0-9_\-]{1,11}\.ISF$",RegexOptions.IgnoreCase))break;
+   int off=BitConverter.ToInt32(b,p+12);
+   if(off<2+16*(i+1)||off>=b.Length)break;
+   list.Add(new KeyValuePair<string,int>(nm,off));
+  }
+  return list;
+ }
+ static string GdtText(byte[] b,int start,int end){
+  // ScriptMagic ISF: hiragana and part of katakana use a one-byte table,
+  // while kanji, voiced/small katakana and the remaining katakana use CP932.
+  const string hira="あいうえおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばひびふぶへべほぼまみむめもゃやゅゆょよらりるれろわをん";
+  const string kata="アイウエオカキクケコサシスセソタチッツテトナニ";
+  const string kata2="ネノハヒフヘホマミムメモヤ";
+  var sb=new StringBuilder();bool lineStart=true;
+  for(int i=start;i<end;){
+   int x=b[i];
+   if(x==0){
+    if(i+1<end&&b[i+1]==6){sb.Append('\n');i+=2;lineStart=true;continue;}
+    break;
+   }
+   if(x<0x80){
+    char ch='\0';
+    if(x>=0x15&&x<=0x5A){
+     if(x==0x20){i++;continue;}
+     ch=hira[x-0x15];
+    }else if(x>=0x5B&&x<=0x71)ch=kata[x-0x5B];
+    else if(x==0x72)ch='け';
+    else if(x>=0x73&&x<=0x7F)ch=kata2[x-0x73];
+    else if(x==2){if(!lineStart)ch='、';}
+    else if(x==3)ch='。';
+    else{i++;continue;}
+    if(ch!='\0'){sb.Append(ch);lineStart=false;}
+    i++;continue;
+   }
+   // 0xFF is the page/redraw marker inside a text stream, not CP932 data.
+   if(x==0xFF){i++;continue;}
+   if(i+1<end){
+    try{
+     string s=E(932).GetString(b,i,2);
+     if(s.Length==1){sb.Append(s);i+=2;lineStart=false;continue;}
+    }catch(DecoderFallbackException){}
+   }
+   i++;
+  }
+  return sb.ToString();
+ }
+ void GdtPack(Doc d){
+  var b=d.raw;
+  var entries=GdtEntries(b);
+  Check(entries.Count>0,"ScriptMagic ISF 索引无效");
+  int table=2+16*entries.Count;
+  var parts=entries.OrderBy(e=>e.Value).ToList();
+  Check(parts[0].Value>=table,"ScriptMagic ISF 首个脚本偏移无效");
+  int found=0;
+  for(int i=0;i<parts.Count;i++){
+   CheckStop();
+   string name=parts[i].Key;int start=parts[i].Value,end=i+1<parts.Count?parts[i+1].Value:b.Length;
+   Check(start>=table&&end>start,"ScriptMagic ISF 脚本边界无效 "+name);
+   int length=end-start;var plain=new byte[length];
+   Array.Copy(b,start,plain,0,length);
+   for(int j=8;j<length;j++)plain[j]=(byte)((plain[j]>>2)|((plain[j]&3)<<6));
+   Check(length>=8&&BitConverter.ToUInt16(plain,4)==0x9795,"ScriptMagic ISF 版本不符 "+name);
+   int head=BitConverter.ToInt32(plain,0);
+   Check(head>=8&&head<=length,"ScriptMagic ISF 指令流起点无效 "+name);
+   var doc=new Doc{name=name,raw=plain,enc=SharedUtf8};
+   int p=head;
+   while(p<length){
+    Check(p+2<=length,"ScriptMagic ISF 指令被截断 "+name);
+    int op=plain[p],flag=plain[p+1],ln=flag,hdr=2;
+    Check(flag<0x82,"ScriptMagic ISF 指令长度标记无效 "+name);
+    if(flag==0x80){Check(p+3<=length,"ScriptMagic ISF 指令被截断 "+name);ln=plain[p+2];hdr=3;}
+    else if(flag==0x81){Check(p+3<=length,"ScriptMagic ISF 指令被截断 "+name);ln=plain[p+2]+0x100;hdr=3;}
+    Check(ln>=hdr&&p+ln<=length,"ScriptMagic ISF 指令长度无效 "+name+" @0x"+p.ToString("X")+" flag=0x"+flag.ToString("X")+" len="+ln+" seg="+length);
+    if(op==0x2B){
+     int payload=p+hdr,stop=p+ln,ff=-1;
+     for(int k=payload;k<stop;k++)if(plain[k]==0xff){ff=k;break;}
+     if(ff>=0&&ff+1<stop){
+      string src=GdtText(plain,ff+1,stop);
+      if(src.Trim().Length>0){
+       doc.rows.Add(new Row{src=src,pos=start+ff+1,len=stop-ff-1,location=name+"  0x"+((start+ff+1).ToString("X")),enc=SharedUtf8});
+       found++;
+      }
+     }
+    }
+    p+=ln;
+   }
+   docs.Add(doc);
+  }
+  Check(found>0,"发现 ScriptMagic ISF 容器，但未提取到可读文本。");
  }
  static bool LooksJapanese(string s,bool includeHan){
   if(Regex.IsMatch(s,@"(.)\1{3,}|[ｦ-ﾟ].*[A-Za-z$%]|[A-Za-z$%].*[ｦ-ﾟ]"))return false;
@@ -475,13 +608,14 @@ partial class Project {
    var d=new Doc{name=Path.GetFileName(file),raw=File.ReadAllBytes(file)};
    if(Sec(file))throw new InvalidDataException(SecMessage);
    if(HasRK(file)){rk=true;ReadRK(d.raw);}
+   else if(IsGdtPack(file)){gdt=true;GdtPack(d);}
    else if(IsScriptPack(file)){isf=true;ScriptPack(d);}
    else if(ext==".ks"||ext==".snr"||ext==".txt"||ext==".json"||ext==".tsv")TextDoc(d);
    else if(ext==".exe"||ext==".dll"||!Plain(d)){binary=true;Binary(d);}
   }
   if(!embedded){hash=Fingerprint(file);Classify();}
   if(plain){Profile="按内容识别 · 明文副本";Advice="按原编码和换行写回，请核对每行是否为对白。未知脚本语法无法自动校验。";}
-  key=hash.Substring(0,12)+(embedded?"-EX"+cp+(all?"H":"K"):rk?"-RK1":isf?"-ISF1":(binary?"-B2-":plain?"-PL1-":"-")+cp+(all?"H":"K"));
+  key=hash.Substring(0,12)+(embedded?"-EX"+cp+(all?"H":"K"):rk?"-RK1":gdt?"-GDT1":isf?"-ISF1":(binary?"-B2-":plain?"-PL1-":"-")+cp+(all?"H":"K"));
   int original=0;
   foreach(var d in docs)foreach(var r in d.rows){int number=++original;r.id=key+"-"+number.ToString("D6");rows.Add(r);}
  }
@@ -857,6 +991,7 @@ partial class Project {
  }
  public string DisplayCheck(bool writing=false){
   Check(!writing||Unresolved==0,"仍有 "+Unresolved+" 条含无法替换的字符，请修改原译文 TXT 再导入。\n"+string.Join("\n",Replacements.Where(x=>x.Contains("待处理")||x.Contains("涉及控制符")).Take(5)));
+  if(gdt)return string.Join("\n",new[]{Profile,"ScriptMagic ISF：只解密提取和另存译文 TXT，不修改游戏脚本。","文本按游戏自带的单字节假名表和 CP932 汉字解码。"});
   if(Native&&!TxtOnly&&!canFill){
    int loaded=rows.Count(r=>r.cn!=null);
    return string.Join("\n",new[]{
@@ -1058,6 +1193,7 @@ partial class Project {
 
  public void Save(string path,bool delta=false){
   Check(!rk,"RK1 请使用中文回填。");
+  Check(!gdt,"ScriptMagic ISF 只支持另存译文 TXT，不能直接回写资源。");
   DisplayCheck(true);
   if(isf){Check(canFill,"未匹配可回填的游戏版本。");WriteIsf(path);return;}
   Check(rows.Any(r=>r.cn!=null),"没有改动。");
@@ -1469,7 +1605,8 @@ class GameScan{
        }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
       }
      }
-     else if(Project.IsScriptPack(f)){rank=0;kind="ISF 剧情包";}
+      else if(Project.IsGdtPack(f)){rank=0;kind="ScriptMagic ISF 剧情包";}
+      else if(Project.IsScriptPack(f)){rank=0;kind="ISF 剧情包";}
      else if(Project.IsXP(f)){rank=1;kind="XP3 资源包";}
       else if(ext==".ks"){rank=2;kind="KS 脚本";}
       else if(ext==".snr"){rank=2;kind="SNR 脚本";}
@@ -1491,10 +1628,10 @@ class GameScan{
     if(Labels[i].StartsWith("SEC5 ")) {order.Add(Tuple.Create(-1,i));continue;}
     Project.CheckStop();
     if(Verified!=null&&Paths[i]==Verified.file){priority=0;counts[i]=Verified.rows.Count;}
-    else if(i<120&&(Labels[i].StartsWith("按内容")||Labels[i].StartsWith("ISF ")||Labels[i].StartsWith("XP3 ")||Regex.IsMatch(Paths[i],@"\.(ks|txt|tsv|json)$",RegexOptions.IgnoreCase))){
+    else if(i<120&&(Labels[i].StartsWith("按内容")||Labels[i].StartsWith("ScriptMagic ")||Labels[i].StartsWith("ISF ")||Labels[i].StartsWith("XP3 ")||Regex.IsMatch(Paths[i],@"\.(ks|txt|tsv|json)$",RegexOptions.IgnoreCase))){
      try{
       long size=new FileInfo(Paths[i]).Length;
-      if(size<=budget&&size<=(Labels[i].StartsWith("ISF ")||Labels[i].StartsWith("XP3 ")?8388608:1048576)){
+      if(size<=budget&&size<=(Labels[i].StartsWith("ScriptMagic ")||Labels[i].StartsWith("ISF ")||Labels[i].StartsWith("XP3 ")?8388608:1048576)){
        budget-=size;var sample=new Project(Paths[i],cp,include);
        int n=sample.rows.Count;counts[i]=n;
        Labels[i]="匹配 "+n+" 条    "+Labels[i];
@@ -2108,7 +2245,7 @@ class Lab:Form{
   status.Dock=DockStyle.Bottom;status.Height=56;status.Padding=new Padding(18,5,12,5);status.TextAlign=ContentAlignment.MiddleLeft;Controls.Add(status);
   grid.Dock=DockStyle.Fill;grid.VirtualMode=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.ReadOnly=true;grid.RowHeadersVisible=false;grid.BackgroundColor=Color.White;grid.BorderStyle=BorderStyle.None;grid.RowTemplate.Height=33;grid.ColumnHeadersHeight=36;grid.AlternatingRowsDefaultCellStyle.BackColor=Color.FromArgb(239,246,246);
   foreach(string label in new[]{"编号","来源 / 位置","编码","原文","译文预览"}){int k=grid.Columns.Add(label,label);grid.Columns[k].SortMode=DataGridViewColumnSortMode.NotSortable;grid.Columns[k].Width=new[]{78,260,110,300,300}[k];if(k>=3)grid.Columns[k].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;}
-  grid.CellValueNeeded+=(s,e)=>{int idx=page*PageSize+e.RowIndex;if(job==null||e.RowIndex<0||idx>=job.rows.Count)return;var r=job.rows[idx];e.Value=new[]{r.id.Substring(r.id.Length-6),r.location,job.rk?"日文 CP932":job.isf?"ISF 英文":r.enc.WebName,r.src,r.cn}[e.ColumnIndex];};
+   grid.CellValueNeeded+=(s,e)=>{int idx=page*PageSize+e.RowIndex;if(job==null||e.RowIndex<0||idx>=job.rows.Count)return;var r=job.rows[idx];e.Value=new[]{r.id.Substring(r.id.Length-6),r.location,job.rk?"日文 CP932":job.gdt?"ScriptMagic 日文":job.isf?"ISF 英文":r.enc.WebName,r.src,r.cn}[e.ColumnIndex];};
   Controls.Add(grid);grid.BringToFront();
   localize=new Button{Text="引擎中文化",BackColor=Color.FromArgb(20,105,99),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};localize.FlatAppearance.BorderSize=0;localize.SetBounds(906,55,116,31);localize.Click+=(s,e)=>LocalizeEngine();top.Controls.Add(localize);
   tips.SetToolTip(localize,"把当前译文写成 UTF-16LE 覆盖包 additional.xp3，并把 EXE 的字体字符集从日文改为简体中文。需要先勾选「原生中文」并导入译文。");
