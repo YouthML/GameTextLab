@@ -1,0 +1,60 @@
+﻿GameTextLab v1 便携版使用说明
+==============================
+
+一、运行前
+1. 将整个“GameTextLab-v1-portable”文件夹完整解压或复制到本机硬盘/U 盘，不要在压缩包预览窗口中直接运行。
+2. 目录结构不能拆开：GameTextLab 子文件夹必须和上级的 Hy-MT3-1.8B-Q4_K_M.gguf、runtime、vulkan 位于同一级。
+   不要把 GameTextLab.exe 单独复制到另一台电脑，否则本地机翻找不到模型。
+3. 系统要求：Windows 10/11 64 位，.NET Framework 4.x（Windows 10/11 自带 4.8）。
+4. 建议至少 4 GB 可用内存；模型文件约 1.26 GB，整个文件夹约 1.5 GB。
+5. runtime 和 vulkan 目录已附带 VC++ 运行库 DLL。若系统仍拦截 DLL，请安装 Microsoft Visual C++ 2015-2022 x64 运行库，或检查杀毒软件隔离区。
+
+二、启动
+1. 双击根目录的“启动 GameTextLab.bat”。
+2. 也可以进入 GameTextLab 子文件夹，双击 GameTextLab.exe。
+3. 启动器会检查主程序、翻译模型、CPU 运行时和 GPU 运行时是否齐全。
+4. 主窗口标题应为“GameText Lab v1   /   游戏文本工坊”。
+
+三、翻译功能（完整保留，未精简）
+- 本地机翻：模型随包附带，不需要联网，不需要安装 Python 或 llama.cpp。
+- GPU 加速：默认勾选，使用随包的 vulkan\llama-server.exe 和 Vulkan0 显卡加速。
+- CPU 回退：如果目标电脑没有兼容的 Vulkan 显卡/驱动，或提示“GPU 加载失败”，取消勾选“GPU 加速”后再点“本地机翻”，会使用随包的 runtime\llama-server.exe。
+- 低内存机翻：GPU 模式可用，适合显存不足的电脑。
+- 翻译不跳过：保留编号并尽量处理全部条目，异常项会保留原文并写入 review 清单。
+- 输出文件：.GPU机翻.txt 或 .CPU机翻.txt，不覆盖原 TXT。
+- 首次加载模型可能需要数十秒；翻译过程中请勿删除、移动或重命名便携文件夹。
+
+四、目录说明
+GameTextLab-v1-portable/
+├─ 启动 GameTextLab.bat      打开主程序
+├─ 使用说明.txt              本说明
+├─ 第三方组件与许可.txt      模型、运行库等许可说明
+├─ Hy-MT3-1.8B-Q4_K_M.gguf   本地翻译模型
+├─ Hy-MT3-README_CN.md       模型说明
+├─ runtime/                   CPU 翻译运行时
+├─ vulkan/                    Vulkan GPU 翻译运行时
+├─ licenses/                  Apache-2.0 与 llama.cpp MIT 许可文本
+└─ GameTextLab/
+   ├─ GameTextLab.exe         v1 主程序
+   ├─ README.md               项目功能说明
+   ├─ Source/                 当前源码
+   ├─ QA/jis.tsv              编译时嵌入的换字映射
+   ├─ SAS5Tool/               SAS5/SEC5 文本工具
+   └─ LocaleEmulator/         日区启动辅助
+
+五、辅助功能
+- SAS5Tool：拖入包含 .sec5 的游戏 EXE 会自动打开 SAS5 工具；保留完整 SAS5Tool 文件夹。
+- LocaleEmulator：“日区快捷方式”使用随包的 LocaleEmulator 生成快捷方式。
+- 需要重新编译时，使用 .NET Framework 4.x 的 csc.exe，并把 QA\jis.tsv 作为名为 jis.tsv 的嵌入资源；具体命令见 GameTextLab\README.md。
+
+六、常见问题
+1. 提示找不到模型或运行组件
+   请确认没有只复制 GameTextLab 子文件夹，必须保留外层的模型、runtime 和 vulkan。
+2. 点击本地机翻后提示 GPU 加载失败
+   取消勾选“GPU 加速”，再点一次“本地机翻”，使用 CPU 模式即可。
+3. 启动时报缺少 .NET Framework
+   安装 Microsoft .NET Framework 4.8（Windows 10/11 通常已内置）。
+4. 是否能离线使用
+   可以。模型和运行时都在本文件夹内，翻译只访问本机 127.0.0.1。
+5. 是否精简了翻译功能
+   没有。模型、CPU/Vulkan 两套运行时、GPU/CPU 切换、低内存、翻译不跳过、输出 TXT 和 review 清单均与项目版一致。
