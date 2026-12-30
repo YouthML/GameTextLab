@@ -1766,18 +1766,36 @@ class Lab:Form{
   if(stem.EndsWith("_chs",StringComparison.OrdinalIgnoreCase))stem=stem.Substring(0,stem.Length-4);
   string chs=stem+"_chs.exe";
   string outDir=null;
-  while(outDir==null){
-   string parent;
-   using(var dlg=new FolderBrowserDialog{Description="选择输出位置。程序会新建独立的引擎中文化文件夹，不会修改原游戏。建议选择游戏目录或 D: 盘等可写位置。",ShowNewFolderButton=true,SelectedPath=folder}){
-    if(dlg.ShowDialog(this)!=DialogResult.OK)return;parent=dlg.SelectedPath;
-   }
-   string createError;
-   if(!TryCreateEngineOutput(parent,stem,out outDir,out createError)){
+   while(outDir==null){
+    string parent;
+    using(var dlg=new FolderBrowserDialog{Description="选择输出位置。程序会新建独立的引擎中文化文件夹，不会修改原游戏。建议选择游戏目录或 D: 盘等可写位置；若所选位置不可写，程序会自动改用游戏目录或程序目录。",ShowNewFolderButton=true,SelectedPath=folder}){
+     if(dlg.ShowDialog(this)!=DialogResult.OK)return;parent=dlg.SelectedPath;
+    }
+    string createError;
+    if(TryCreateEngineOutput(parent,stem,out outDir,out createError))break;
     string failed=outDir;
-    var answer=MessageBox.Show(this,"无法在所选位置创建输出文件夹。\n\n"+failed+"\n\n"+createError+"\n\n可能原因：\n- Windows 安全中心的“受控文件夹访问”或杀毒软件拦截\n- 当前用户没有桌面、文档等受保护位置的写权限\n- 磁盘只读或空间不足\n\n请改选游戏目录、D: 盘等可写位置，或在安全软件中允许 GameTextLab.exe。\n\n是否重新选择输出位置？","无法创建输出文件夹",MessageBoxButtons.YesNo,MessageBoxIcon.Warning);
+    var fallbackList=new List<string>();
+    var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    if(!string.IsNullOrEmpty(parent))seen.Add(parent.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar));
+    string appDir=null,localBase=null,tempBase=null;
+    try{appDir=Path.GetDirectoryName(Application.ExecutablePath);}catch{}
+    try{localBase=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);}catch{}
+    try{tempBase=Path.GetTempPath();}catch{}
+    string[] fallbackParents=new string[]{folder,string.IsNullOrEmpty(exe)?null:Path.GetDirectoryName(exe),appDir,string.IsNullOrEmpty(localBase)?null:Path.Combine(localBase,"GameTextLab"),string.IsNullOrEmpty(tempBase)?null:Path.Combine(tempBase,"GameTextLab")};
+    foreach(string candidateParent in fallbackParents){
+     if(string.IsNullOrEmpty(candidateParent))continue;
+     string normalized=candidateParent.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
+     if(seen.Add(normalized))fallbackList.Add(candidateParent);
+    }
+    string autoDir=null,autoError=null;int usedIndex=-1;
+    if(fallbackList.Count>0&&TryCreateEngineOutputFallback(fallbackList.ToArray(),stem,out autoDir,out autoError,out usedIndex)){
+     outDir=autoDir;
+     MessageBox.Show(this,"所选位置无法创建输出文件夹。\n\n位置："+failed+"\n原因："+createError+"\n\n可能原因：\n- Windows 安全中心的“受控文件夹访问”或杀毒软件拦截\n- 当前用户没有桌面、文档等受保护位置的写权限\n- 磁盘只读或空间不足\n\n已自动改用可写位置并继续生成：\n"+outDir+"\n\n如需输出到桌面，可在安全软件中允许 GameTextLab.exe。","已自动更换输出位置",MessageBoxButtons.OK,MessageBoxIcon.Information);
+     break;
+    }
+    var answer=MessageBox.Show(this,"无法在所选位置及备用位置创建输出文件夹。\n\n"+failed+"\n\n"+createError+"\n\n可能原因：\n- Windows 安全中心的“受控文件夹访问”或杀毒软件拦截\n- 当前用户没有桌面、文档等受保护位置的写权限\n- 磁盘只读或空间不足\n\n请改选游戏目录、D: 盘等可写位置，或在安全软件中允许 GameTextLab.exe。\n\n是否重新选择输出位置？","无法创建输出文件夹",MessageBoxButtons.YesNo,MessageBoxIcon.Warning);
     if(answer!=DialogResult.Yes)return;
     outDir=null;
-   }
   }
   Msg("正在重编码脚本、生成 additional.xp3 并修补字体字符集…");
   Work(()=>job.BuildEngineChinese(outDir,exe),()=>{
@@ -1799,6 +1817,15 @@ class Lab:Form{
    error=ex.Message;
    return false;
   }
+ }
+ internal static bool TryCreateEngineOutputFallback(string[] parents,string stem,out string outputDir,out string error,out int usedIndex){
+  outputDir=null;error=null;usedIndex=-1;
+  for(int i=0;i<parents.Length;i++){
+   string dir,err;
+   if(TryCreateEngineOutput(parents[i],stem,out dir,out err)){outputDir=dir;error=null;usedIndex=i;return true;}
+   error=err;
+  }
+  return false;
  }
  void Save(){
   if(job.Native){MessageBox.Show("当前译文按「原生中文」载入，保留完整 Unicode 汉字，不能按原来的 CP932 编码保存 XP3。\n\n请点击顶部「引擎中文化」，生成 additional.xp3 和带字体字符集补丁的中文版 EXE。","原生中文",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
