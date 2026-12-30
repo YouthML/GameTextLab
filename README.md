@@ -325,7 +325,7 @@ set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 
 | 测试 | 覆盖内容 |
 | --- | --- |
-| `EngineChineseQa.cs` | 原生中文导入、引擎 EXE 模式识别、字体补丁、`additional.xp3` 结构/编码/内容、野外学習 1/2 |
+| `EngineChineseQa.cs` | 原生中文导入、引擎 EXE 模式识别、字体补丁、`additional.xp3` 结构/编码/内容|
 | `AdaptOptionQa.cs` | 防乱码开关、严格编码校验、原生中文与防乱码互斥、界面控件和布局 |
 | `SnrXp3Qa.cs` | 链式 XP3 索引、SNR 提取、导出/导入/完整回写 |
 | `Sas5DropQa.cs` | 拖入 EXE/目录时 SEC5 选择、SAS5 参数与启动 |
