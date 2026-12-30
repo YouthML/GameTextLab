@@ -1,0 +1,9 @@
+# Large translation model; download separately and keep it out of normal Git.
+/Hy-MT3-1.8B-Q4_K_M.gguf
+
+# Portable archives and temporary outputs.
+*.zip
+*.7z
+*.log
+__pycache__/
+*.pyc

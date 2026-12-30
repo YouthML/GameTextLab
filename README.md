@@ -85,18 +85,19 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 - GPU 加速默认勾选，使用 Vulkan0；同时提供 CPU 回退和低内存模式。GPU 加载失败时关闭 GPU 加速即可切换 CPU。
 - `翻译不跳过` 会尽量处理全部条目，异常项保留原文并写入 `review.tsv`；未勾选时会跳过超长或异常片段。
 - 翻译输出保存为 `.GPU机翻.txt` 或 `.CPU机翻.txt`。
-- 模型和运行组件位于主程序的上级目录：
+- 模型和运行组件优先从主程序同目录查找；同目录找不到时再查找上级目录（兼容旧的 `GameTextLab/` 子目录布局）：
 
 ```text
-<上级目录>/
-├─ Hy-MT3-1.8B-Q4_K_M.gguf
+发布目录/
+├─ GameTextLab.exe
+├─ Hy-MT3-1.8B-Q4_K_M.gguf        # 模型单独下载
 ├─ runtime/llama-server.exe       # CPU
-├─ vulkan/llama-server.exe        # Vulkan GPU
-└─ GameTextLab/
-   └─ v1 发布主程序
+└─ vulkan/llama-server.exe        # Vulkan GPU
 ```
 
-- 模型或运行组件缺失时，`本地机翻` 会报错，需要补齐上级目录结构。
+- GitHub 仓库的普通 Git 不包含约 1.35 GB 的模型文件；请按 [模型下载说明.txt](模型下载说明.txt) 下载，并与 `GameTextLab.exe` 放在同一目录。
+- 仓库中的 `自行下载的翻译模型.gguf` 是 0 字节占位文件，不能用于翻译。
+- 模型或运行组件缺失时，`本地机翻` 会报错；其它提取、导入和回写功能仍可使用。
 
 ### 3.4 TXT 换字、防乱码与原生中文
 
@@ -236,28 +237,35 @@ PuppetEngine SNR 规则：
 发布目录包含：
 
 ```text
-GameTextLab/
-├─ v1 发布主程序
-├─ C# 源码（单文件 WinForms）
+发布目录/
+├─ GameTextLab.exe
 ├─ README.md
+├─ Source/GameTextLab-v1.cs
+├─ QA/jis.tsv
 ├─ SAS5Tool/
 │  ├─ SAS5文本工具.exe
 │  ├─ sas5_tool.py / sas5_gui.py
 │  ├─ runtime/
 │  └─ 使用说明.txt
-├─ QA/                      # 测试程序、测试数据和 jis.tsv
 ├─ LocaleEmulator/          # 日区启动辅助
-└─ 其它示例/测试资源
+├─ runtime/                 # CPU 翻译运行时
+├─ vulkan/                  # Vulkan GPU 翻译运行时
+├─ licenses/                # 第三方许可文本
+├─ Hy-MT3-README_CN.md
+├─ 模型下载说明.txt
+├─ 使用说明.txt
+├─ 第三方组件与许可.txt
+├─ SHA256SUMS.txt
+├─ 启动 GameTextLab.bat
+└─ Hy-MT3-1.8B-Q4_K_M.gguf  # 单独下载，约 1.26 GB
 ```
 
 说明：
 
-- v1 是本次对外发布的大版本；项目内部仍可能保留历史构建和开发记录，但它们不是 v1 运行所必需的文件。
 - `SAS5Tool` 是独立便携工具，需要完整保留其 `runtime` 文件夹。
-- `QA` 中的程序与文本用于测试和历史验证；`QA\jis.tsv` 是主程序嵌入的换字映射源。
-- 运行 v1 时只需要发布主程序、必要的 SAS5Tool 和相关运行资源；不要删除上级目录中的本地机翻组件。
-- 便携发布包采用相同布局：根目录放模型、`runtime`、`vulkan` 和启动脚本，`GameTextLab` 子目录放主程序、SAS5Tool、LocaleEmulator 与 README，并附 `Source\GameTextLab-v1.cs`、`QA\jis.tsv` 供重新编译。
-- 便携发布包不包含历史测试程序，只保留编译所需的 `QA\jis.tsv`；完整开发目录才包含 QA 测试程序和测试数据。
+- `QA\jis.tsv` 是主程序嵌入的换字映射源；发布包不包含测试程序和历史测试数据。
+- 发布包直接平铺在同一个目录：主程序、模型（单独下载后）、`runtime`、`vulkan`、`SAS5Tool`、`LocaleEmulator`、`Source`、`QA` 和文档都在同一级。
+- 翻译模型、Vulkan GPU 运行时和 CPU 运行时都应保留；缺少模型时只有本地机翻不可用。
 
 ---
 
@@ -325,7 +333,7 @@ set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 
 | 测试 | 覆盖内容 |
 | --- | --- |
-| `EngineChineseQa.cs` | 原生中文导入、引擎 EXE 模式识别、字体补丁、`additional.xp3` 结构/编码/内容|
+| `EngineChineseQa.cs` | 原生中文导入、引擎 EXE 模式识别、字体补丁、`additional.xp3` 结构/编码/内容 |
 | `AdaptOptionQa.cs` | 防乱码开关、严格编码校验、原生中文与防乱码互斥、界面控件和布局 |
 | `SnrXp3Qa.cs` | 链式 XP3 索引、SNR 提取、导出/导入/完整回写 |
 | `Sas5DropQa.cs` | 拖入 EXE/目录时 SEC5 选择、SAS5 参数与启动 |
@@ -349,11 +357,10 @@ additional.xp3：170 个文件，与参考包文件名集合一致
 YAG.exe：仅 7 个字节变化
 ```
 
-### 8.2 测试数据说明（本机）
+### 8.2 测试数据
 
-- 野外学習1 原始数据：`D:\LD\野外学習\野外学習\data1.xp3`；当前 `data.xp3` 已被中文测试版替换，回归测试应使用 `data1.xp3`。
-- 野外学習2：`D:\LD\野外学習\野外学習2\data.xp3`、`core.xp3`、`YG2.exe`；GPT 参考汉化版提供对应的中文版 EXE 和 `additional.xp3`。
-- QA 输出目录：`D:\LD\work-19340\work\_engine_qa`、`_adapt_qa`、`_xp3_qa` 等，可重新生成。
+- 集成测试需要测试者合法拥有的原版游戏数据和参考覆盖包；这些游戏数据不随项目分发。
+- 测试源码中的路径为开发环境参数；迁移环境时请按实际素材位置调整。
 - 自动化测试是文件级和字节级验证，不会自动启动游戏画面；最终显示效果仍应人工确认。
 
 ---
@@ -362,14 +369,14 @@ YAG.exe：仅 7 个字节变化
 
 1. **必须保留原始文件**。EXE 补丁、内嵌 XP3、RK1/ISF 回填和二进制等长替换都可能破坏签名或程序，先备份再在副本上测试。
 2. **引擎中文化只适用于匹配的 PuppetEngine / KiriKiri2 引擎**，且要求引擎能读取 UTF-16LE BOM 脚本并会自动加载 `additional.xp3`；未知或已汉化的 EXE 不会被强行修补。
-3. **已有 `additional.xp3` 必须先备份**。尤其野外学習2 当前目录已有 GPT 汉化覆盖包，复制新包前应保留。
+3. **已有 `additional.xp3` 必须先备份**。若目标游戏目录已有其它汉化覆盖包，加入新 `additional.xp3` 前应保留备份。
 4. **原生中文导入后普通存 XP3 会被拒绝**，这是为了避免 CP932 编码丢字；应使用“引擎中文化”，或关闭原生中文后重新导入。
 5. **ISF / RK1 回填依赖版本匹配**。版本不匹配时只处理 TXT，不修改游戏。
 6. **SNR/KS 提取是启发式规则**，不会识别图形文字、硬编码界面字符串或全部引擎语法。
 7. **本地机翻依赖外部模型和 llama-server**；模型、Vulkan/CPU 组件缺失时无法运行。GPU 失败可改用 CPU。
 8. **字体和引擎各自有其限制**。`SimHei` / `GB2312_CHARSET(134)` 是字体设置，不等于文件编码转换；系统地区设置、字体替换和渲染兼容仍需游戏内验证。
 9. **SAS5Tool 需要完整文件夹**，不能只复制单个启动器；它依赖自带的 64 位 Python/Tkinter runtime。
-10. **游戏白屏/渲染问题不在本工具范围内**。例如野外学習1 的白屏与 d3d9/dgVoodoo、Locale Emulator 或显卡兼容相关，需要单独排查。
+10. **游戏白屏/渲染问题不在本工具范围内**。与 d3d9/dgVoodoo、Locale Emulator 或显卡兼容相关的问题需要单独排查。
 11. **仅处理你有权修改的本地文件**；第三方模型、第三方工具和游戏资源遵循各自许可。
 
 ---
@@ -378,7 +385,7 @@ YAG.exe：仅 7 个字节变化
 
 ### Q1：v1 需要安装吗？
 
-不需要。运行 v1 发布主程序即可。使用 SAS5 时需要保留同级的 `SAS5Tool` 文件夹；使用本地机翻时需要保留上级目录的模型和运行组件。
+不需要。运行 v1 发布主程序即可。使用 SAS5 时需要保留同级的 `SAS5Tool` 文件夹；使用本地机翻时需要保留同级的模型、`runtime` 和 `vulkan`。
 
 ### Q2：为什么不能简单把 `.snr` 从 CP932 转成 UTF-8？
 
@@ -394,7 +401,7 @@ YAG.exe：仅 7 个字节变化
 
 ### Q5：游戏目录里已经有 `additional.xp3` 怎么办？
 
-先备份原文件，再加入新生成的 `additional.xp3` 和 `_chs.exe`。野外学習2 当前已有 GPT 汉化覆盖包，请特别保留备份。
+先备份原文件，再加入新生成的 `additional.xp3` 和 `_chs.exe`。若目标游戏已安装其它汉化覆盖包，请特别保留备份。
 
 ### Q6：这工具能用于所有游戏引擎吗？
 
@@ -407,7 +414,7 @@ YAG.exe：仅 7 个字节变化
 | 术语 | 含义 |
 | --- | --- |
 | XP3 | KiriKiri 常用资源打包格式 |
-| CP932 / Shift-JIS | Windows 日文代码页，野外学習原始 SNR 使用该编码 |
+| CP932 / Shift-JIS | Windows 日文代码页，日文原版 SNR 通常使用该编码 |
 | UTF-16LE + BOM | Unicode 小端加 `FF FE` 字节序标记 |
 | TJS | KiriKiri 脚本语言；KiriKiri 2 可识别 UTF-16LE 脚本 |
 | SNR | PuppetEngine 剧情脚本格式 |

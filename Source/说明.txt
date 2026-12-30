@@ -1,0 +1,2 @@
+﻿本目录是便携包内主程序的源码（v1），与 GameTextLab.exe 对应。
+重新编译时需将 QA\jis.tsv 作为名为 jis.tsv 的嵌入资源；命令参见 GameTextLab\README.md。
