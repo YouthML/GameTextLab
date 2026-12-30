@@ -32,7 +32,7 @@ licenses 和翻译模型都在同一个文件夹内，不再使用内层 GameTex
 模型、CPU/Vulkan 两套运行时、GPU/CPU 切换、低内存模式、翻译不跳过和 review 清单均已保留，翻译功能未精简。
 
 GitHub Releases v1（完整便携包与模型）：
-https://github.com/CoderLiangyb/GameTextLab/releases/tag/v1
+https://github.com/YouthML/GameTextLab/releases/tag/v1
 
 四、目录说明
 GameTextLab-v1-portable/

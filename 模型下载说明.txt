@@ -13,10 +13,10 @@ GameTextLab v1 的本地机翻需要以下模型文件：
 --------
 GitHub Releases（推荐）：
 
-  发布页：https://github.com/CoderLiangyb/GameTextLab/releases/tag/v1
-  模型：https://github.com/CoderLiangyb/GameTextLab/releases/download/v1/Hy-MT3-1.8B-Q4_K_M.gguf
+  发布页：https://github.com/YouthML/GameTextLab/releases/tag/v1
+  模型：https://github.com/YouthML/GameTextLab/releases/download/v1/Hy-MT3-1.8B-Q4_K_M.gguf
   完整便携包（含模型、程序、运行时和 SAS5Tool）：
-        https://github.com/CoderLiangyb/GameTextLab/releases/download/v1/GameTextLab-v1-portable.zip
+        https://github.com/YouthML/GameTextLab/releases/download/v1/GameTextLab-v1-portable.zip
 
 备用下载（HuggingFace）：
 

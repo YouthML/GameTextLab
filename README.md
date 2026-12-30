@@ -3,7 +3,7 @@
 > Windows 本地游戏文本提取、翻译、回写与引擎适配工具  
 > 对外大版本：**v1**  
 > 文档更新：2026-12-30  
-> 下载：[GitHub Releases v1](https://github.com/CoderLiangyb/GameTextLab/releases/tag/v1)
+> 下载：[GitHub Releases v1](https://github.com/YouthML/GameTextLab/releases/tag/v1)
 
 GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏中的可译文本、导出带编号 TXT、手动翻译或本地机翻、校验导入，并把译文另存到副本、XP3 或适配后的游戏程序中。程序默认不启动游戏，也不覆盖原始文件。
 
@@ -96,7 +96,7 @@ GameTextLab v1 是一个单文件 C# WinForms 工具，用于查找本地游戏�
 └─ vulkan/llama-server.exe        # Vulkan GPU
 ```
 
-- GitHub 仓库的普通 Git 不包含约 1.35 GB 的模型文件；模型和完整便携包已作为 [v1 Release](https://github.com/CoderLiangyb/GameTextLab/releases/tag/v1) 附件提供，下载方式见 [模型下载说明.txt](模型下载说明.txt)。模型需与 `GameTextLab.exe` 放在同一目录。
+- GitHub 仓库的普通 Git 不包含约 1.35 GB 的模型文件；模型和完整便携包已作为 [v1 Release](https://github.com/YouthML/GameTextLab/releases/tag/v1) 附件提供，下载方式见 [模型下载说明.txt](模型下载说明.txt)。模型需与 `GameTextLab.exe` 放在同一目录。
 - 仓库中的 `自行下载的翻译模型.gguf` 是 0 字节占位文件，不能用于翻译。
 - 模型或运行组件缺失时，`本地机翻` 会报错；其它提取、导入和回写功能仍可使用。
 
